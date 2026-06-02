@@ -8,12 +8,19 @@
     android:padding="16dp"
     tools:context=".MainActivity">
 
+    <EditText
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/edWatermark"
+        android:hint="Tambahkan Waermark"
+        android:layout_alignParentTop="true"/>
+
     <Button
         android:id="@+id/btnAmbilFoto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Ambil Foto &amp; Simpan ke Galeri"
-        android:layout_alignParentTop="true" />
+        android:layout_marginTop="30dp" />
 
     <ImageView
         android:id="@+id/ivPreview"

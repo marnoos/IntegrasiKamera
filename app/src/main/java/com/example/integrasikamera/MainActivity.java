@@ -4,12 +4,18 @@ import android.Manifest;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
 
@@ -23,6 +29,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -31,20 +38,23 @@ public class MainActivity extends AppCompatActivity {
     private Button btnAmbilFoto;
     private ImageView ivPreview;
     private Uri imageUri;
+    private EditText etWatermark;
 
     private final ActivityResultLauncher<Intent> cameraLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    // Jika sukses, tampilkan Uri gambar ke ImageView aplikasi
-                    ivPreview.setImageURI(imageUri);
-                    Toast.makeText(this, "Foto berhasil disimpan ke Galeri!", Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(this, "Pengambilan foto dibatalkan", Toast.LENGTH_SHORT).show();
+                if (result.getResultCode()== RESULT_OK){
+                    String teksInput=etWatermark.getText().toString().trim();
+                    if(teksInput.isEmpty()){
+                        teksInput="Teks Input default yang harus muncul sebagai watermark / pastikan tidak kosong edittextnya";
+                    }
+                    prosesCetakWatermark(teksInput);
+                }else {
+                    Toast.makeText(this,"Pengambilan foto dibatalkan", Toast.LENGTH_SHORT).show();
                 }
             }
     );
-
+//
     private final ActivityResultLauncher<String[]> requestPermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
             result -> {
@@ -66,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
 
         btnAmbilFoto=findViewById(R.id.btnAmbilFoto);
         ivPreview=findViewById(R.id.ivPreview);
+        etWatermark=findViewById(R.id.edWatermark);
 
         btnAmbilFoto.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -75,6 +86,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
     }
+
+    //fun
     private void cekIzinDanBukaKamera() {
         // Cek apakah izin kamera sudah diberikan
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -92,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    //func
     private void bukaKamera() {
         // Pembuatan nama file unik berdasarkan timestamp waktu saat ini
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
@@ -113,5 +127,48 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
         intent.putExtra(MediaStore.EXTRA_OUTPUT, imageUri); // Menyuruh kamera menyimpan hasilnya ke Uri tersebut
         cameraLauncher.launch(intent);
+    }
+
+    // func cetakwatermak
+    private void prosesCetakWatermark(String teksWatermark){
+        try {
+            Bitmap srcBitmap= BitmapFactory.decodeStream(getContentResolver().openInputStream(imageUri));
+
+            Bitmap mutableBitmap=srcBitmap.copy(Bitmap.Config.ARGB_8888,true);
+            srcBitmap.recycle();
+
+            Canvas canvas = new Canvas(mutableBitmap);
+            Paint paint =new Paint();
+
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(mutableBitmap.getWidth()/25f);
+            paint.setAntiAlias(true);
+
+            Paint rectPaint=new Paint();
+            rectPaint.setColor(Color.parseColor("#60000000"));
+
+            float xPos=40f;
+            float yPOs=mutableBitmap.getHeight()-60f;
+
+
+            canvas.drawRect(xPos-10,yPOs-paint.getTextSize()-10, canvas.getWidth()-40, yPOs+2,rectPaint);
+            canvas.drawText(teksWatermark, xPos, yPOs, paint);
+
+            OutputStream outStream=getContentResolver().openOutputStream(imageUri);
+            mutableBitmap.compress(Bitmap.CompressFormat.JPEG,90,outStream);
+            if (outStream !=null){
+                outStream.flush();
+                outStream.close();
+            }
+
+            ivPreview.setImageURI(null);
+            ivPreview.setImageURI(imageUri);
+
+            Toast.makeText(this, "Foto disimpan dan ada watermaknya", Toast.LENGTH_SHORT).show();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Gagal"+ e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 }
